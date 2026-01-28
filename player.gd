@@ -2,7 +2,7 @@ extends CharacterBody2D
 
 var is_hurt = false
 var SPEED = 155.0
-const JUMP_VELOCITY = -450.0
+const JUMP_VELOCITY = -550.0
 const FRICTION = 2000
 @onready var animPlayer = $AnimatedSprite2D
 @onready var animationPlayer = $AnimationPlayer
@@ -18,7 +18,35 @@ enum {
 	HURT,
 	DEATH
 }
-var state = IDLE
+var state = IDLE:
+	set(velue):
+		state = velue
+		print(velue)
+		match state:
+			IDLE:
+				state_idle()
+			JUMP:
+				state_jump()	
+			FALL:
+				state_fall()	
+			ATTACK:
+				state_attack() 
+			ATTACK_1:
+				state_sttack_1()	
+			MOVE:
+				state_move(direction) 
+			LANDING:
+				state_landing()	
+			RUN:
+				state_run(direction)
+			HURT:
+				state_hurt()	
+			DEATH:
+				if not death_in_space:
+					state_death()
+				else:
+					state_death_down()	
+		
 var is_attack = false
 var is_jump = false
 var direction
@@ -30,81 +58,49 @@ var health = 2
 var is_death = false
 var flip_h
 var death_in_space = false
+var list_state_machine = [is_attack, false]
 
 func _ready() -> void:
 	Signals.connect("enemy_attack", Callable(self, "_on_damage_received"))
 
 func _physics_process(delta: float) -> void:	
-	#print(velocity.x, animationPlayer.current_animation)
 	# гравітейшин
 	if not is_on_floor():
 		velocity += get_gravity() * delta
 		current_speed_y = abs(velocity.y)	
-
-	direction = Input.get_axis("Left", "Right")	
-	if Input.is_action_just_pressed("Attack") and is_on_floor() and not in_space and not is_hurt and not is_death:
+		if velocity.y > 0:
+			state = FALL
+	if is_on_floor() and not is_attack:	
+		state = IDLE		
+	direction = Input.get_axis("Left", "Right")		
+	if Input.is_action_just_pressed("Attack"):
 		is_attack = true
-		state = ATTACK		
-	elif Input.is_action_just_pressed("Jump") and is_on_floor() and not is_hurt and not is_death:
+		state = ATTACK 	
+	elif Input.is_action_just_pressed("Jump") and is_on_floor():
 		velocity.y = JUMP_VELOCITY
 		state = JUMP
-	elif direction and not is_attack and not is_hurt and not is_death:
-		flip_h = direction
-		state = MOVE			
-	elif not is_on_floor() and velocity.y > 0:
-		in_space = true
-		state = FALL
-	elif in_space and is_on_floor() and not is_hurt and not is_death:
-		state = LANDING				
-	elif is_on_floor() and not is_attack and not is_hurt and not is_death:
-		state = IDLE		
-					
-		
-	match state:
-		IDLE:
-			state_idle(delta)
-		JUMP:
-			state_jump()	
-		FALL:
-			state_fall()	
-		ATTACK:
-			state_attack(delta) 
-		ATTACK_1:
-			state_sttack_1()	
-		MOVE:
-			state_move(direction) 
-		LANDING:
-			state_landing(delta)	
-		RUN:
-			state_run(direction)
-		HURT:
-			state_hurt()	
-		DEATH:
-			if not death_in_space:
-				state_death()
-			else:
-				state_death_down()	
-				
 			
 	move_and_slide()
 	
 	Signals.emit_signal("player_position_update", self.position)
 
-func state_idle(delta):
-	velocity.x = move_toward(velocity.x, 0, FRICTION * delta)
+func state_idle():
+	velocity.x = move_toward(velocity.x, 0, FRICTION)
 	animationPlayer.play("idle")
 	
 func state_jump():
 	animationPlayer.play("jump")
+
 	
 func state_fall():
 	animationPlayer.play("fall")
 
-func state_attack(delta):
-	velocity.x = move_toward(velocity.x, 0, FRICTION * delta)
+
+func state_attack():
+	velocity.x = move_toward(velocity.x, 0, FRICTION)
 	animationPlayer.play("attack")
 	await animationPlayer.animation_finished
-	state = ATTACK_1 
+	is_attack = false	
 	
 func state_sttack_1():
 	animationPlayer.play("attack_invers")
@@ -127,8 +123,8 @@ func state_move(direction):
 			animationPlayer.play("walk")	
 	velocity.x = direction * SPEED 	
 	
-func state_landing(delta):
-	velocity.x = move_toward(velocity.x, 0, FRICTION * delta)
+func state_landing():
+	velocity.x = move_toward(velocity.x, 0, FRICTION)
 	if current_speed_y > 800:
 		animationPlayer.speed_scale = clamp(current_speed_y / 2000, 0.3, 1.0)
 		print("SUPER")
