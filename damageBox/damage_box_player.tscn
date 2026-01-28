@@ -1,0 +1,21 @@
+[gd_scene load_steps=4 format=3 uid="uid://cai3d2mcd0m8a"]
+
+[ext_resource type="Script" path="res://Player/scene/damageBox/damage_box_player.gd" id="1_aercg"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_ulqch"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_j2qia"]
+
+[node name="DamageBoxPlayer" type="Node2D"]
+script = ExtResource("1_aercg")
+
+[node name="HyrtBox" type="Area2D" parent="."]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="HyrtBox"]
+shape = SubResource("CapsuleShape2D_ulqch")
+
+[node name="HitBox" type="Area2D" parent="."]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="HitBox"]
+position = Vector2(30, 0)
+shape = SubResource("CircleShape2D_j2qia")
